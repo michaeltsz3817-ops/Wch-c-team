@@ -102,14 +102,6 @@ button,input,select{font:inherit}button{cursor:pointer;-webkit-tap-highlight-col
 .ok{text-align:center}.ok .tick{font-size:54px;color:var(--gold)}
 .okList{text-align:left;margin:16px 0;border:1px solid var(--line);background:#090c0f;padding:14px 16px;font-size:14px;line-height:1.9;color:#e8e9e9;white-space:pre-wrap;word-break:break-word}
 footer{max-width:1500px;margin:auto;padding:60px 38px 100px;border-top:1px solid var(--line);font-size:11px;letter-spacing:.2em;color:#8b9297}footer b{display:block;color:var(--gold);font-size:28px;margin:7px 0}
-.gate{position:fixed;inset:0;z-index:200;background:#070809f8;display:grid;place-items:center;padding:20px}
-.gateBox{width:min(420px,100%);text-align:center;border:1px solid #d8b86666;background:#0d1012;padding:36px 28px}
-.gateBox img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:1px solid var(--gold)}
-.gateBox h2{margin:16px 0 6px;font-size:22px}
-.gateBox p{font-size:13px;color:#9aa1a6;line-height:1.7;margin:0 0 18px}
-.gateBox input{width:100%;padding:15px;background:#080b0d;border:1px solid var(--line);color:#fff;font-size:16px;text-align:center;letter-spacing:.1em}
-.gateBox button{width:100%;margin-top:12px}
-.gateErr{display:none;margin-top:12px;color:#ffb3b8;font-size:13px}
 @media(max-width:900px){
  .top{height:66px}.topin{padding:0 14px}.logo{width:40px;height:40px}.brandcn{font-size:13px}.nav{display:none}.mycart{height:42px;padding:0 12px}
  .hero{min-height:620px}.heroImage{width:100%;height:62%;top:0;opacity:.62}.hero:after{background:linear-gradient(180deg,#07080920 0%,#07080958 34%,#070809ee 70%,#070809 100%)}
@@ -125,16 +117,6 @@ footer{max-width:1500px;margin:auto;padding:60px 38px 100px;border-top:1px solid
 </head>
 <body>
 
-<div class="gate" id="gate" style="display:none">
- <div class="gateBox">
-  <img src="images/logo.jpg" alt="C隊">
-  <h2>灣仔消防局 C隊</h2>
-  <p>制服申領平台只供 C隊內部使用。<br>請輸入隊內密碼。</p>
-  <input id="gatePw" type="password" placeholder="密碼" autocomplete="current-password">
-  <button class="btn primary" onclick="tryGate()">進入平台</button>
-  <div class="gateErr" id="gateErr">密碼唔啱，請再試。</div>
- </div>
-</div>
 
 <header class="top">
  <div class="topin">
@@ -201,8 +183,6 @@ footer{max-width:1500px;margin:auto;padding:60px 38px 100px;border-top:1px solid
 <script>
 const API="https://script.google.com/macros/s/AKfycbz23oFPCxZ8bfzFsLbNY6IAHPIY_kYG32B6nsaOZRJFN5Gi0xRiMOwLKpKDtP-DyNtI7Q/exec";
 const MAX_QTY=10; /* 每項最多申領數量，改呢個數字就得 */
-/* 隊內密碼嘅 SHA-256，改密碼時換呢串 hash */
-const GATE_HASH="bd20e7e38b14442aa5d5f1dfcde039325c90c5d593c71b7329bded01672549fd";
 
 const P=[
 {id:'301',n:'紅色防水外套',cat:'上身',sizes:['S','M','L','XL','XXL'],img:'images/red-waterproof-jacket.jpg'},
@@ -373,22 +353,6 @@ function showDone(name,staffNo,items,confirmed,duplicate){
  };
 }
 
-/* 隊內密碼門（只擋路人，唔係真正保安） */
-async function sha256(s){
- const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
- return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-}
-async function tryGate(){
- const pw=document.getElementById('gatePw').value;
- if(await sha256(pw)===GATE_HASH){
-  localStorage.setItem('c_team_gate','1');
-  document.getElementById('gate').style.display='none';
- }else{
-  document.getElementById('gateErr').style.display='block';
- }
-}
-document.getElementById('gatePw').addEventListener('keydown',e=>{if(e.key==='Enter')tryGate()});
-if(localStorage.getItem('c_team_gate')!=='1')document.getElementById('gate').style.display='grid';
 
 renderPhase();
 render();
