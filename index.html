@@ -311,7 +311,7 @@ async function submitCart(){
  btn.disabled=true;btn.textContent='正在提交…';err.style.display='none';
  localStorage.setItem('c_team_user_name',n);localStorage.setItem('c_team_staff_no',staffNo);
  if(!submissionId)submissionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
- const items=cart.map(x=>({id:String(x.id).startsWith('CUSTOM')?'':x.id,item:x.item,name:x.item,n:x.item,size:x.extraSize?x.size+'（'+x.extraSize+'）':x.size,extraSize:x.extraSize||'',quantity:x.quantity||1,qty:x.quantity||1}));
+ const items=cart.map(x=>({id:String(x.id).startsWith('CUSTOM')?'':x.id,item:x.item,name:x.item,n:x.item,itemName:x.item,productName:x.item,title:x.item,size:x.extraSize?x.size+'（'+x.extraSize+'）':x.size,extraSize:x.extraSize||'',quantity:x.quantity||1,qty:x.quantity||1}));
  /* 後端試算表每行一件、冇數量欄：數量展開做多行，唔會漏件數 */
  const payloadItems=[];items.forEach(x=>{for(let i=0;i<(x.quantity||1);i++)payloadItems.push({...x,quantity:1,qty:1})});
  const displayName=staffNo&&staffNo!==n?n+'（'+staffNo+'）':n;
