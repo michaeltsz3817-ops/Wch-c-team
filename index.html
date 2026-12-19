@@ -98,6 +98,8 @@ button,input,select{font:inherit}button{cursor:pointer;-webkit-tap-highlight-col
 .summary{padding:13px;background:#090c0f;border:1px solid var(--line);font-size:13px;color:#c3c9cd;line-height:1.7}
 .mc label{display:block;font-size:13px;color:#b6bcc0;margin:16px 0 7px}.mc input{width:100%;padding:14px;background:#080b0d;border:1px solid var(--line);color:#fff;font-size:16px}
 .actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);z-index:120;background:#17130a;border:1px solid var(--gold);color:var(--gold2);padding:12px 18px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}.toast.show{opacity:1;transform:translateX(-50%)}
+.clearBtn{background:none;border:0;color:#9aa1a6;font-size:13px;text-decoration:underline;padding:6px}
 .err{display:none;margin-top:14px;padding:13px;border:1px solid #b6373f;background:#2a0d10;color:#ffb3b8;font-size:13px;line-height:1.6}
 .ok{text-align:center}.ok .tick{font-size:54px;color:var(--gold)}
 .okList{text-align:left;margin:16px 0;border:1px solid var(--line);background:#090c0f;padding:14px 16px;font-size:14px;line-height:1.9;color:#e8e9e9;white-space:pre-wrap;word-break:break-word}
@@ -178,6 +180,7 @@ footer{max-width:1500px;margin:auto;padding:60px 38px 100px;border-top:1px solid
  </div>
 </div>
 
+<div class="toast" id="toast" role="status"></div>
 <footer>WANCHAI FIRE STATION<b>C TEAM</b>DISCIPLINE · UNITY · DUTY</footer>
 
 <script>
@@ -232,6 +235,8 @@ function renderPhase(){
  const box=document.getElementById(apply?'sbApply':'sbCollect');
  box.classList.add('now');
  box.insertAdjacentHTML('beforeend','<span class="nowTag">今個月</span>');
+ try{const last=JSON.parse(localStorage.getItem('c_team_last_submission')||'null');
+ if(last){const b=document.createElement('button');b.className='btn';b.textContent='上次申領紀錄';b.onclick=()=>alert(last.text+'\n\n提交時間：'+new Date(last.at).toLocaleString('zh-HK'));document.querySelector('.heroActions').appendChild(b)}}catch(e){}
 }
 
 function render(){
@@ -247,9 +252,9 @@ function render(){
    if(!seenGroup[g]){seenGroup[g]=1;group=`<div class="groupTitle">${g}</div>`}
   }
   return `${group}<article class="card ${x?'isChosen':''}">
-   <div class="pic">${x?'<div class="chosen">✓ 已加入</div>':''}<img src="${p.img}" alt="${esc(p.n)}" loading="lazy" decoding="async"><div class="shade"></div><div class="codeBadge">編號 ${p.id}</div></div>
+   <div class="pic">${x?'<div class="chosen">✓ 已加入</div>':''}<img src="${p.img}" alt="${esc(p.n)}" loading="lazy" decoding="async" onerror="this.style.display='none'"><div class="shade"></div><div class="codeBadge">編號 ${p.id}</div></div>
    <div class="body"><div class="code">ITEM ${p.id}</div><h3>${esc(p.n)}</h3><p>${p.cat}</p>
-   <div class="sizeLabel">選擇尺碼</div><div class="sizes">${p.sizes.map(z=>`<button class="size ${s===z?'sel':''}" onclick="sel['${p.id}']='${z}';render()">${z}</button>`).join('')}</div>
+   <div class="sizeLabel">選擇尺碼</div><div class="sizes">${p.sizes.map(z=>`<button class="size ${s===z?'sel':''}" onclick="pickSize('${p.id}','${z}')">${z}</button>`).join('')}</div>
    <input class="extra" id="extra-${p.id}" value="${esc(extra)}" placeholder="其他尺碼 / 特別尺寸（可留空）" oninput="setExtra('${p.id}',this.value)">
    <div class="qty"><span class="sizeLabel">數量</span><button onclick="changeQty('${p.id}',-1)" aria-label="減少數量">−</button><b>${q}</b><button onclick="changeQty('${p.id}',1)" aria-label="增加數量">＋</button></div>
    <button class="add" onclick="add('${p.id}')">${x?'✓ 已加入清單 · 更新尺碼':'＋ 加入清單'}</button></div>
@@ -262,9 +267,13 @@ function render(){
 }
 function add(id){
  let p=P.find(x=>x.id===id),old=cart.find(x=>x.id===id),s=sel[id]||old?.size||p.sizes[0];
- cart=cart.filter(x=>x.id!==id);cart.push({id,item:p.n,size:s,extraSize:old?.extraSize??extraSel[id]??'',quantity:old?.quantity||1});save();
+ cart=cart.filter(x=>x.id!==id);cart.push({id,item:p.n,size:s,extraSize:old?.extraSize??extraSel[id]??'',quantity:old?.quantity||1});save();toast('✓ 已加入：'+p.n+'（'+s+'）');
 }
 function setExtra(id,value){extraSel[id]=value;let x=cart.find(v=>v.id===id);if(x){x.extraSize=value;localStorage.setItem('c_team_cart',JSON.stringify(cart))}}
+function pickSize(id,z){sel[id]=z;let x=cart.find(v=>v.id===id);if(x){x.size=z;localStorage.setItem('c_team_cart',JSON.stringify(cart));toast('已更新尺碼：'+x.item+' '+z)}render()}
+let toastTimer;
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200)}
+function clearCart(){if(!cart.length)return;if(!confirm('確定清空成個申領清單？'))return;cart=[];save();document.getElementById('modal')?.remove();toast('已清空清單')}
 function changeQty(id,delta){
  let x=cart.find(v=>v.id===id);
  if(!x){if(delta<0)return;let p=P.find(v=>v.id===id);x={id,item:p.n,size:sel[id]||p.sizes[0],extraSize:extraSel[id]||'',quantity:1};cart.push(x)}
@@ -279,6 +288,9 @@ function customAdd(){
 }
 function openCart(){
  if(!cart.length)return;
+ const prevName=document.getElementById('name')?.value,prevStaff=document.getElementById('staffNo')?.value;
+ if(prevName!==undefined)localStorage.setItem('c_team_user_name',prevName);
+ if(prevStaff!==undefined)localStorage.setItem('c_team_staff_no',prevStaff);
  document.getElementById('modal')?.remove();
  let m=document.createElement('div');m.className='modal';m.id='modal';
  m.innerHTML=`<div class="mc"><h3>確認申領清單</h3><div class="sub">提交前可以修改尺碼、數量，或刪除項目。</div>
@@ -287,12 +299,14 @@ function openCart(){
  <span class="miniQty"><button onclick="modalQty(${i},-1)" aria-label="減少數量">−</button><b>${x.quantity||1}</b><button onclick="modalQty(${i},1)" aria-label="增加數量">＋</button></span>
  <select onchange="cart[${i}].size=this.value;save()">${ss.map(s=>`<option ${s===x.size?'selected':''}>${esc(s)}</option>`).join('')}</select>
  <button class="del" onclick="cart.splice(${i},1);save();if(cart.length)openCart();else document.getElementById('modal')?.remove()" aria-label="刪除項目">×</button></div>`}).join('')}</div>
- <div class="summary">共 <b>${totalCount()}</b> 件 · 提交後直接寫入 C隊制服試算表</div>
+ <div class="summary">共 <b>${totalCount()}</b> 件 · 提交後直接寫入 C隊制服試算表 <button class="clearBtn" onclick="clearCart()">清空清單</button></div>
  <label>姓名</label><input id="name" value="${esc(localStorage.getItem('c_team_user_name')||'')}" placeholder="請輸入姓名" autocomplete="name">
  <label>編號（方便整理，可留空）</label><input id="staffNo" value="${esc(localStorage.getItem('c_team_staff_no')||'')}" placeholder="請輸入編號" inputmode="numeric">
  <div class="err" id="submitErr"></div>
  <div class="actions"><button class="btn" onclick="this.closest('.modal').remove()">繼續選擇</button><button class="btn primary" id="submitBtn" onclick="submitCart()">確認提交 ${totalCount()} 件 →</button></div></div>`;
+ m.addEventListener('click',e=>{if(e.target===m)m.remove()});
  document.body.appendChild(m);
+ setTimeout(()=>document.getElementById('name')?.focus({preventScroll:true}),50);
 }
 function modalQty(i,delta){
  let x=cart[i];x.quantity=Math.min(MAX_QTY,Math.max(0,(x.quantity||1)+delta));
@@ -339,6 +353,7 @@ async function submitCart(){
 }
 function showDone(name,staffNo,items,confirmed,duplicate){
  const text=summaryText(name,staffNo,items);
+ localStorage.setItem('c_team_last_submission',JSON.stringify({at:new Date().toISOString(),text,confirmed}));
  cart=[];submissionId=null;localStorage.removeItem('c_team_cart');
  document.getElementById('modal')?.remove();render();
  let m=document.createElement('div');m.className='modal';
@@ -359,6 +374,7 @@ function showDone(name,staffNo,items,confirmed,duplicate){
 }
 
 
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('modal')?.remove()});
 renderPhase();
 render();
 </script>
